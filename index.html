@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>💬 锅盖头的聊天式祝福</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #f5f5f9; /* 模仿聊天界面背景 */
+      min-height: 100vh;
+      font-family: "微软雅黑", sans-serif;
+      padding: 20px 15px;
+      position: relative;
+    }
+
+    /* 作者信息 */
+    .author-tag {
+      position: fixed;
+      top: 10px;
+      right: 15px;
+      color: #999;
+      font-size: 12px;
+      z-index: 99;
+    }
+
+    /* 模态框（初始弹窗） */
+    .modal {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      padding: 25px;
+      max-width: 300px;
+      width: 90%;
+      text-align: center;
+      z-index: 999;
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: bold;
+      color: #333;
+      margin-bottom: 15px;
+    }
+
+    .modal-content {
+      font-size: 15px;
+      color: #666;
+      margin-bottom: 20px;
+    }
+
+    .btn {
+      background: #ff6b8b;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 20px;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    /* 聊天式提示框（核心样式，还原截图） */
+    .hint {
+      position: absolute;
+      background: #fff9e6; /* 浅黄气泡 */
+      border: 1px solid #fce8c3;
+      border-radius: 12px;
+      padding: 10px 15px;
+      max-width: 200px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      z-index: 10;
+      animation: fadeIn 0.3s ease forwards;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 提示标签+叉号（还原截图顶部） */
+    .hint-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 5px;
+      font-size: 12px;
+      color: #ff6b8b; /* 粉色提示 */
+    }
+
+    .hint-close {
+      cursor: pointer;
+      font-size: 14px;
+      color: #999;
+    }
+
+    .hint-content {
+      font-size: 14px;
+      color: #333;
+      line-height: 1.5;
+    }
+
+    /* 更多按钮 */
+    .more-btn {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: #ff6b8b;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+      z-index: 99;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <!-- 作者信息 -->
+  <div class="author-tag">作者：锅盖头</div>
+
+  <!-- 初始弹窗 -->
+  <div class="modal" id="modal1">
+    <div class="modal-title">🎁 锅盖头的祝福</div>
+    <div class="modal-content">点击按钮接收聊天式祝福~</div>
+    <button class="btn" id="btn1">接收祝福</button>
+  </div>
+
+  <!-- 更多按钮 -->
+  <div class="more-btn" id="moreBtn1">+</div>
+
+  <!-- 音频（可选保留） -->
+  <audio id="audio1" src="music.mp3" loop preload="auto"></audio>
+
+  <script>
+    (function() {
+      const modal = document.getElementById('modal1');
+      const btn = document.getElementById('btn1');
+      const moreBtn = document.getElementById('moreBtn1');
+      const audio = document.getElementById('audio1');
+
+      // 点击接收祝福
+      btn.addEventListener('click', function() {
+        modal.style.display = 'none';
+        // 播放音乐（兼容交互）
+        audio.play().catch(err => {
+          document.body.addEventListener('click', () => audio.play(), {once: true});
+        });
+        initHints();
+      });
+
+      // 更多按钮（显示QQ链接）
+      moreBtn.addEventListener('click', function() {
+        createHint(`点击加我QQ好友👇<br><a href="https://qm.qq.com/q/8Ht7QefOmY" target="_blank" style="color:#ff6b8b;">https://qm.qq.com/q/8Ht7QefOmY</a>`, true);
+      });
+
+      // 核心：生成聊天式提示框
+      function initHints() {
+        // 截图里的祝福文案
+        const wishList = [
+          "身体健康",
+          "多穿衣服",
+          "我想你",
+          "每天都要元气满满",
+          "保持微笑呀",
+          "心想事成",
+          "天天开心😉",
+          "天冷了，多穿衣服",
+          "期待下一次见面",
+          "别太累啦，偶尔偷懒也好",
+          "学会爱自己，才能更好地爱别人",
+          "多喝水哦~",
+          "记得吃水果"
+        ];
+
+        // 随机位置（模仿聊天消息堆叠）
+        function getRandPos() {
+          const maxX = window.innerWidth - 220;
+          const maxY = window.innerHeight - 100;
+          // 让位置更集中，模仿聊天消息堆积
+          return {
+            x: Math.random() * maxX * 0.8 + 20,
+            y: Math.random() * maxY * 0.8 + 40
+          };
+        }
+
+        // 创建单个提示框
+        window.createHint = function(content, isSpecial = false) {
+          const hint = document.createElement('div');
+          hint.className = 'hint';
+          
+          // 顶部提示标签+叉号（还原截图）
+          const tagText = isSpecial ? "提示" : "提示 天天开心😉";
+          hint.innerHTML = `
+            <div class="hint-header">
+              <span>${tagText}</span>
+              <span class="hint-close">×</span>
+            </div>
+            <div class="hint-content">${content}</div>
+          `;
+
+          // 随机位置
+          const pos = getRandPos();
+          hint.style.left = `${pos.x}px`;
+          hint.style.top = `${pos.y}px`;
+
+          document.body.appendChild(hint);
+
+          // 点击叉号关闭
+          hint.querySelector('.hint-close').addEventListener('click', () => {
+            hint.style.opacity = 0;
+            setTimeout(() => hint.remove(), 300);
+          });
+
+          // 自动消失（可选）
+          if (!isSpecial) {
+            setTimeout(() => {
+              hint.style.opacity = 0;
+              setTimeout(() => hint.remove(), 300);
+            }, 8000);
+          }
+        }
+
+        // 批量生成祝福（模仿截图堆积）
+        let count = 0;
+        const interval = setInterval(() => {
+          const wish = wishList[Math.floor(Math.random() * wishList.length)];
+          createHint(wish);
+          count++;
+
+          // 显示更多按钮
+          if (count === 5) {
+            moreBtn.style.display = 'flex';
+          }
+
+          // 生成15条后减慢频率
+          if (count >= 15) {
+            clearInterval(interval);
+            setInterval(() => {
+              const wish = wishList[Math.floor(Math.random() * wishList.length)];
+              createHint(wish);
+            }, 3000);
+          }
+        }, 600);
+      }
+    })();
+  </script>
+</body>
+</html>
